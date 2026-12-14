@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<pre id="o">Проверяю…</pre>
+<script>
+const u = "https://iss.moex.com/iss/engines.json?iss.meta=off";
+const o = document.getElementById("o");
+function log(t){ o.textContent += "\n" + t; }
+fetch(u).then(r => log("1) обычный запрос: OK, код " + r.status))
+  .catch(e => log("1) обычный запрос: ОШИБКА " + e.message));
+fetch(u, {mode: "no-cors"}).then(r => log("2) запрос no-cors: OK"))
+  .catch(e => log("2) запрос no-cors: ОШИБКА " + e.message));
+</script>
