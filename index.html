@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>InvestScout</title>
+<style>
+:root{
+  --fb-bg:#ffffff; --fb-text:#111827; --fb-hint:#6b7280; --fb-card:#f3f4f6; --fb-accent:#2481cc; --fb-line:#e5e7eb;
+  --up:#16a34a; --down:#dc2626;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --fb-bg:#0f1115; --fb-text:#f3f4f6; --fb-hint:#9ca3af; --fb-card:#1a1d23; --fb-accent:#4aa3f0; --fb-line:#2a2f38; }
+}
+:root{
+  --bg:var(--tg-theme-bg-color,var(--fb-bg));
+  --text:var(--tg-theme-text-color,var(--fb-text));
+  --hint:var(--tg-theme-hint-color,var(--fb-hint));
+  --card:var(--tg-theme-secondary-bg-color,var(--fb-card));
+  --accent:var(--tg-theme-button-color,var(--fb-accent));
+  --accent-text:var(--tg-theme-button-text-color,#ffffff);
+  --line:var(--fb-line);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.35}
+body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.brand h1{margin:0;font-size:20px;letter-spacing:-.2px}
+.brand span{color:var(--hint);font-size:12px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;padding:8px 4px;border-radius:10px;font-weight:600;font-size:14px;color:var(--hint)}
+.seg button.on{background:var(--bg);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.search input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid transparent;background:var(--card);color:var(--text);font:inherit;outline:none}
+.search input:focus{border-color:var(--accent)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:16px;background:var(--card);font-size:13px;color:var(--text)}
+.wrap{padding:12px 16px}
+.hint{color:var(--hint);font-size:13px;margin:6px 0 10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;cursor:pointer}
+.item:active{opacity:.7}
+.item .l{min-width:0}
+.item .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{color:var(--hint);font-size:12px;margin-top:2px}
+.item .r{text-align:right;flex:none}
+.item .p{font-weight:600}
+.badge{display:inline-block;margin-top:2px;font-size:12px;font-weight:600}
+.up{color:var(--up)} .down{color:var(--down)} .muted{color:var(--hint)}
+.msg{background:var(--card);border-radius:14px;padding:16px;text-align:center;color:var(--hint)}
+.msg button{margin-top:10px;padding:8px 16px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.demo{background:#f59e0b;color:#111;text-align:center;font-size:12px;padding:4px}
+#detail{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#detail[hidden]{display:none}
+.dtop{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dtop .t{flex:1;min-width:0}
+.dtop .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtop .t small{color:var(--hint)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);font-size:18px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border-radius:14px;padding:12px}
+.tile small{color:var(--hint);display:block;font-size:12px;margin-bottom:2px}
+.tile b{font-size:18px}
+.tile i{display:block;font-style:normal;color:var(--hint);font-size:12px;margin-top:2px}
+.box{background:var(--card);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row span{color:var(--hint);flex:none}
+.row b{font-weight:500;text-align:right;min-width:0;overflow-wrap:anywhere}
+.chart{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+.periods{display:flex;gap:6px;margin-bottom:8px}
+.periods button{flex:1;padding:7px 0;border-radius:10px;background:var(--bg);font-weight:600;font-size:13px;color:var(--hint)}
+.periods button.on{background:var(--accent);color:var(--accent-text)}
+#cv{width:100%;height:210px;display:block;touch-action:pan-y}
+.tip{min-height:18px;font-size:13px;color:var(--hint);margin-top:6px}
+.foot{color:var(--hint);font-size:11px;text-align:center;padding:4px 16px}
+
+:root{--barprev:#c4c4c4}
+@media (prefers-color-scheme: dark){ :root{--barprev:#4b5563} }
+.fin{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.fin h3{margin:0 0 2px;font-size:16px}
+.fin .sub{color:var(--hint);font-size:12px;margin-bottom:8px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--hint);margin-bottom:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.fm{background:var(--bg);border-radius:12px;padding:8px 6px 6px;text-align:center}
+.fm .ch{background:var(--card);border-radius:10px;padding:5px 4px;font-weight:600;font-size:12px;margin-bottom:6px}
+.pill{display:inline-block;padding:3px 10px;border-radius:14px;font-weight:700;font-size:14px}
+.pill.good{background:rgba(22,163,74,.15);color:var(--up)}
+.pill.bad{background:rgba(220,38,38,.15);color:var(--down)}
+.pill.na{background:var(--card);color:var(--hint);font-size:11px;font-weight:600}
+.unit{color:var(--hint);font-size:11px;margin:3px 0 2px}
+.bars{position:relative}
+.bar{position:absolute;width:38%}
+.bar.up2{border-radius:6px 6px 0 0}
+.bar.dn2{border-radius:0 0 6px 6px}
+.bar.prev{background:var(--barprev)}
+.bar.good{background:var(--up)}
+.bar.bad{background:var(--down)}
+.lab{position:absolute;font-style:normal;font-weight:700;font-size:12px;width:46%;text-align:center;white-space:nowrap}
+.base{position:absolute;left:3%;right:3%;height:1px;background:var(--hint);opacity:.5}
+.facts{margin-top:10px;border-top:1px solid var(--line)}
+.fsrc{color:var(--hint);font-size:11px;margin-top:8px}
+.issuer{margin-bottom:10px}
+
+.verdict{border-radius:14px;padding:14px;margin-bottom:10px}
+.v-green{background:rgba(22,163,74,.13)}
+.v-yellow{background:rgba(245,158,11,.16)}
+.v-red{background:rgba(220,38,38,.13)}
+.v-na{background:var(--card)}
+.vh{font-weight:700;font-size:17px;margin-bottom:4px}
+.vt{font-size:14px}
+.dts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dts span{background:var(--bg);border-radius:12px;padding:4px 10px;font-size:12px}
+.lights{background:var(--card);border-radius:14px;padding:4px 14px;margin-bottom:10px}
+.lt{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
+.lt:last-child{border-bottom:0}
+.lt .dot{width:14px;height:14px;border-radius:50%;margin-top:3px}
+.dot.g{background:var(--up)} .dot.y{background:#f59e0b} .dot.r{background:var(--down)} .dot.n{background:var(--hint);opacity:.5}
+.lc b{display:block}
+.lc small{display:block;color:var(--hint);font-size:12px;margin-top:2px}
+.lt em{font-style:normal;font-weight:700;white-space:nowrap}
+.how{margin-bottom:12px;font-size:13px;color:var(--hint)}
+.how summary{cursor:pointer;padding:4px 2px}
+.how div{padding:6px 2px;line-height:1.5}
+.calc{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.calc h3{margin:0 0 2px;font-size:16px}
+.calc .sub{color:var(--hint);font-size:12px;margin-bottom:10px}
+.amt{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.amt input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:18px;font-weight:600;outline:none}
+.amt input:focus{border-color:var(--accent)}
+.amt span{font-size:18px;font-weight:600}
+.calc .chips{padding:0 0 10px}
+.cl{margin:10px 0;font-size:14px}
+.ctiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ctile{background:var(--bg);border-radius:12px;padding:10px}
+.ctile small{display:block;color:var(--hint);font-size:11px}
+.ctile b{font-size:16px}
+.ctile i{display:block;font-style:normal;color:var(--hint);font-size:11px;margin-top:2px}
+.ctile.wide{grid-column:1/-1}
+.mbars{display:flex;gap:4px;align-items:flex-end;height:86px;margin-top:6px}
+.mb{flex:1;text-align:center;font-size:10px;color:var(--hint);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.mb i{display:block;background:var(--accent);border-radius:4px 4px 0 0;width:100%;margin-bottom:3px;min-height:0}
+.cap{color:var(--hint);font-size:12px;margin-top:6px}
+.pay{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pay:last-child{border-bottom:0}
+.pay span{color:var(--hint)}
+.cnote{color:var(--hint);font-size:11px;margin-top:10px;line-height:1.45}
+.errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#dc2626;color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.35;word-break:break-word}
+.errbar[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo" hidden>Демо-данные: так выглядит приложение. Настоящие данные подгружаются в самом Telegram.</div>
+<div class="top">
+  <div class="brand"><h1>InvestScout</h1><span>данные Мосбиржи</span></div>
+  <div class="seg" id="tabs">
+    <button data-tab="shares" class="on">📈 Акции</button>
+    <button data-tab="bonds">🧾 Облигации</button>
+    <button data-tab="fav">⭐ Избранное</button>
+  </div>
+  <div class="search"><input id="q" type="search" placeholder="Название, тикер или ISIN" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="wrap" id="list"><div class="msg">Запускаю приложение…</div></div>
+<div id="errBar" class="errbar" hidden></div>
+<div class="foot">Справочная информация, не инвестиционная рекомендация.</div>
+
+<section id="detail" hidden></section>
+
+<script>
+"use strict";
+const DEMO = false;
+let tg = window.Telegram && window.Telegram.WebApp;
+
+// Ошибки показываем прямо на экране, чтобы было видно, что пошло не так
+function showErr(msg){
+  try { const b = document.getElementById("errBar"); if (b){ b.textContent = "Ошибка: " + msg; b.hidden = false; } } catch (e) {}
+}
+window.addEventListener("error", function(e){ showErr((e && e.message) || "неизвестная ошибка"); });
+window.addEventListener("unhandledrejection", function(e){ showErr(String(e && e.reason && e.reason.message || e.reason || "ошибка запроса")); });
+
+// Скрипт Telegram грузим в фоне: если он медленный или недоступен, приложение всё равно открывается
+let tgReady = false;
+function setupTg(){
+  tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || tgReady) return;
+  tgReady = true;
+  try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
+  try { tg.BackButton.onClick(function(){ closeDetail(); }); } catch (e) {}
+}
+try {
+  const ts = document.createElement("script");
+  ts.src = "https://telegram.org/js/telegram-web-app.js";
+  ts.async = true;
+  ts.onload = function(){ setupTg(); };
+  document.head.appendChild(ts);
+} catch (e) {}
+
+// <logic>
+const ISS = "https://iss.moex.com/iss";
+
+function norm(s){ return String(s == null ? "" : s).toLowerCase().replace(/[\s\-_.]/g, ""); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function nf(x, d){
+  if (d === undefined) d = 2;
+  if (x == null || isNaN(x)) return "нет данных";
+  return new Intl.NumberFormat("ru-RU", {minimumFractionDigits: d, maximumFractionDigits: d}).format(x);
+}
+function signed(x){ return x == null || isNaN(x) ? "нет данных" : (x > 0 ? "+" : "") + nf(x, 2) + "%"; }
+function fdate(s){
+  return /^\d{4}-\d{2}-\d{2}/.test(s || "") ? s.slice(8, 10) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : (s || "нет данных");
+}
+function todayISO(){ return new Date().toISOString().slice(0, 10); }
+function rowsOf(block){
+  if (!block || !block.data) return [];
+  return block.data.map(function(r){ var o = {}; block.columns.forEach(function(c, i){ o[c] = r[i]; }); return o; });
+}
+async function getJSON(url){
+  if (DEMO) return demoFetch(url);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+function unitSign(u){ return (!u || u === "SUR" || u === "RUB") ? "₽" : u; }
+
+/* ---------- рейтинги (заведены вручную, Мосбиржа их не отдаёт) ---------- */
+const RATINGS = [
+  ["ржд", [], "Эксперт РА: ruAAA, прогноз стабильный (30.06.2026); АКРА: AAA(RU), прогноз стабильный (подтв. 06.2025)"],
+  ["мтс", ["мтсбанк", "мтсбнк"], "АКРА: AAA(RU) (подтв. 02.12.2026); Эксперт РА: ruAAA (18.11.2026)"],
+  ["пгк", [], "Эксперт РА: ruAA, прогноз развивающийся (10.06.2026); НКР: AA+.ru, прогноз стабильный (24.03.2026)"],
+  ["почта", ["почтабанк", "почтабнк"], "АКРА: AA(RU), прогноз негативный (понижен 12.08.2026)"],
+  ["самолет", [], "АКРА: BBB(RU), прогноз негативный (08.10.2026)"],
+  ["самолёт", [], "АКРА: BBB(RU), прогноз негативный (08.10.2026)"],
+  ["фосагро", [], "АКРА: AAA(RU) (данные на 17.11.2026)"],
+  ["офз", [], "Государственный долг РФ: отдельный кредитный рейтинг выпуска не присваивается"]
+];
+function ratingFor(name){
+  const n = norm(name);
+  for (const [prefix, exclude, text] of RATINGS){
+    if (n.startsWith(prefix) && !exclude.some(function(x){ return n.startsWith(x); })) return text;
+  }
+  return null;
+}
+
+
+/* ---------- финансовые результаты эмитентов (заведены вручную по опубликованной отчётности) ---------- */
+const FIN = [
+  { match: ["ржд"], exclude: [], issuer: "РЖД", period: "МСФО · 1 полугодие", labels: ["1П 2025", "1П 2026"],
+    source: "Отчётность РЖД по МСФО за 1П 2026 (опубликована 26.08.2026)",
+    metrics: [
+      {name: "Суммарные доходы", prev: 1774, cur: 1964, unit: "млрд ₽"},
+      {name: "EBITDA", prev: 513.8, cur: 622.7, unit: "млрд ₽"},
+      {name: "Чистая прибыль", prev: 4.4, cur: 32.5, unit: "млрд ₽"}],
+    facts: [["Чистый долг / EBITDA", "3,25×"]] },
+  { match: ["пгк"], exclude: [], issuer: "Первая грузовая компания", period: "МСФО · 1 полугодие", labels: ["1П 2025", "1П 2026"],
+    source: "Market Power по отчётности ПГК за 1П 2026 (29.09.2026). Значения ≈ за 1П 2025 рассчитаны по заявленному падению выручки (−19%) и EBITDA (−36%)",
+    metrics: [
+      {name: "Выручка", prev: 66.4, cur: 53.8, unit: "млрд ₽", approxPrev: true},
+      {name: "EBITDA", prev: 34.7, cur: 22.2, unit: "млрд ₽", approxPrev: true},
+      {name: "Чистая прибыль", prev: 6.1, cur: -2.7, unit: "млрд ₽"}],
+    facts: [["Чистый долг", "149,9 млрд ₽"], ["Чистый долг / EBITDA", "3,22×"]] },
+  { match: ["самолет", "самолёт"], exclude: [], issuer: "Самолёт", period: "МСФО · 1 полугодие 2026", labels: ["1П 2025", "1П 2026"],
+    source: "Ведомости по отчётности группы «Самолёт» за 1П 2026 (28.08.2026). Значение ≈ за 1П 2025 рассчитано по заявленному падению выручки (−31,3%). Данных за прошлый период по остальным показателям нет",
+    metrics: [
+      {name: "Выручка", prev: 171.0, cur: 117.5, unit: "млрд ₽", approxPrev: true},
+      {name: "Скорр. EBITDA", prev: null, cur: 41.8, unit: "млрд ₽"},
+      {name: "Чистая прибыль", prev: null, cur: -22.3, unit: "млрд ₽"}],
+    facts: [["Корпоративный долг", "112,7 млрд ₽"], ["Чист. корп. долг / скорр. EBITDA", "0,94×"], ["Долг без проектного и эскроу / скорр. EBITDA", "3,88×"]] },
+  { match: ["почта"], exclude: ["почтабанк", "почтабнк"], issuer: "Почта России", period: "консолидированная отчётность · 1 полугодие", labels: ["1П 2025", "1П 2026"],
+    source: "Коммерсантъ FM по данным Почты России за 1П 2026. Скорр. EBITDA без дивидендов дочерних компаний. Значение ≈ валовой прибыли за 1П 2025 рассчитано по заявленному росту (+2,8%)",
+    metrics: [
+      {name: "Валовая прибыль", prev: 7.8, cur: 8.0, unit: "млрд ₽", approxPrev: true},
+      {name: "Скорр. EBITDA", prev: -6.8, cur: 3.5, unit: "млрд ₽"}],
+    facts: [] },
+  { match: ["полюс"], exclude: [], issuer: "Полюс", period: "МСФО · 1 полугодие", labels: ["1П 2025", "1П 2026"],
+    source: "AK&M по отчётности Полюса за 1П 2026 (01.09.2026). Значение ≈ за 1П 2025 округлено до $2 млрд. Компания перестала раскрывать EBITDA. Чистый долг по оценке аналитиков",
+    metrics: [
+      {name: "Чистая прибыль", prev: 2000, cur: 829, unit: "млн $", approxPrev: true, dec: 0}],
+    facts: [["Чистый долг (оценка)", "≈ $7,5 млрд"]] }
+];
+
+function finFor(name){
+  const n = norm(name);
+  for (const f of FIN){
+    if (f.match.some(function(m){ return n.startsWith(m); }) && !f.exclude.some(function(x){ return n.startsWith(x); })) return f;
+  }
+  return null;
+}
+function finForQuery(query){
+  const q = norm(query);
+  if (q.length < 3) return null;
+  for (const f of FIN){
+    if (f.match.some(function(m){ return q.startsWith(m) || m.startsWith(q); })) return f;
+  }
+  return null;
+}
+function fmtVal(v, dec){
+  const d = dec != null ? dec : (Math.abs(v) >= 1000 ? 0 : 1);
+  return (v < 0 ? "−" : "") + nf(Math.abs(v), d);
+}
+function changeInfo(prev, cur){
+  if (prev == null) return {text: "нет данных за 1П 2025", cls: "na"};
+  if (prev > 0 && cur > 0){
+    const r = cur / prev;
+    if (r >= 2) return {text: "×" + nf(r, 1), cls: "good"};
+    const p = (r - 1) * 100;
+    return {text: (p >= 0 ? "+" : "−") + nf(Math.abs(p), 1) + "%", cls: p >= 0 ? "good" : "bad"};
+  }
+  if (prev > 0 && cur <= 0) return {text: "в убыток", cls: "bad"};
+  if (prev <= 0 && cur > 0) return {text: "в плюс", cls: "good"};
+  if (cur > prev) return {text: "убыток меньше", cls: "good"};
+  if (cur < prev) return {text: "убыток больше", cls: "bad"};
+  return {text: "без изменений", cls: "na"};
+}
+function barsHtml(m, info){
+  const H = 120, TOP = 20;
+  const vals = [m.prev, m.cur].filter(function(v){ return v != null; });
+  const maxPos = Math.max(0, Math.max.apply(null, vals));
+  const maxNeg = Math.max(0, Math.max.apply(null, vals.map(function(v){ return -v; })));
+  const scale = H / ((maxPos + maxNeg) || 1);
+  const posH = maxPos * scale, negH = maxNeg * scale;
+  const base = TOP + posH, total = TOP + H + (maxNeg > 0 ? 20 : 0);
+  const curCls = (m.cur < 0 || info.cls === "bad") ? "bad" : "good";
+  function one(v, left, cls, approx){
+    if (v == null) return "";
+    const h = Math.max(3, Math.abs(v) * scale);
+    const label = (approx ? "≈" : "") + fmtVal(v, m.dec);
+    const l2 = (left === 6 ? 2 : 52) + "%";
+    if (v >= 0){
+      return '<i class="lab" style="left:' + l2 + ";top:" + (base - h - 18).toFixed(1) + 'px">' + label + "</i>"
+        + '<i class="bar up2 ' + cls + '" style="left:' + left + "%;top:" + (base - h).toFixed(1) + "px;height:" + h.toFixed(1) + 'px"></i>';
+    }
+    return '<i class="lab" style="left:' + l2 + ";top:" + (base + h + 2).toFixed(1) + 'px">' + label + "</i>"
+      + '<i class="bar dn2 ' + cls + '" style="left:' + left + "%;top:" + base.toFixed(1) + "px;height:" + h.toFixed(1) + 'px"></i>';
+  }
+  return '<div class="bars" style="height:' + total + 'px"><span class="base" style="top:' + base.toFixed(1) + 'px"></span>'
+    + one(m.prev, 6, "prev", m.approxPrev) + one(m.cur, 56, curCls, false) + "</div>";
+}
+function finBlockHtml(f, title){
+  const metrics = f.metrics.map(function(m){
+    const info = changeInfo(m.prev, m.cur);
+    return '<div class="fm"><div class="ch">' + esc(m.name) + '</div><div class="pill ' + info.cls + '">' + esc(info.text) + "</div>"
+      + '<div class="unit">' + esc(m.unit) + "</div>" + barsHtml(m, info) + "</div>";
+  }).join("");
+  const facts = f.facts.length ? '<div class="box facts" style="background:transparent;padding:0 2px;margin:10px 0 0">'
+    + f.facts.map(function(r){ return '<div class="row"><span>' + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></div>"; }).join("") + "</div>" : "";
+  return '<div class="fin"><h3>' + esc(title || "Финансовые результаты эмитента") + '</h3><div class="sub">' + esc(f.issuer) + " · " + esc(f.period) + "</div>"
+    + '<div class="legend"><span><i style="background:var(--barprev)"></i>' + esc(f.labels[0]) + '</span><span><i style="background:var(--up)"></i>' + esc(f.labels[1]) + "</span></div>"
+    + '<div class="fgrid">' + metrics + "</div>" + facts + '<div class="fsrc">Источник: ' + esc(f.source) + "</div></div>";
+}
+function finSection(name){
+  const f = finFor(name);
+  if (f) return finBlockHtml(f);
+  return '<div class="fin"><h3>Финансовые результаты эмитента</h3><div class="sub">Для этого эмитента показателей пока нет в приложении. Сейчас есть: РЖД, ПГК, Самолёт, Почта России, Полюс.</div></div>';
+}
+
+
+/* ---------- оценка эмитента: светофор, вывод, калькулятор ---------- */
+// tier: 0=AAA, 1=AA+, 2=AA, 3=AA−, 4=A+, 5=A, 6=A−, 7=BBB+, 8=BBB, 9=BBB−
+const RATING_META = [
+  ["ржд", [], {tier: 0, outlook: "stable", short: "AAA, прогноз стабильный"}],
+  ["мтс", ["мтсбанк", "мтсбнк"], {tier: 0, outlook: null, short: "AAA"}],
+  ["пгк", [], {tier: 2, outlook: "developing", short: "AA, прогноз развивающийся"}],
+  ["почта", ["почтабанк", "почтабнк"], {tier: 2, outlook: "negative", short: "AA, прогноз негативный"}],
+  ["самолет", [], {tier: 8, outlook: "negative", short: "BBB, прогноз негативный"}],
+  ["самолёт", [], {tier: 8, outlook: "negative", short: "BBB, прогноз негативный"}],
+  ["фосагро", [], {tier: 0, outlook: null, short: "AAA"}],
+  ["офз", [], {sovereign: true, short: "государственный долг"}]
+];
+function ratingMeta(name){
+  const n = norm(name);
+  for (const r of RATING_META){
+    if (n.startsWith(r[0]) && !r[1].some(function(x){ return n.startsWith(x); })) return r[2];
+  }
+  return null;
+}
+const ND = {
+  "РЖД": [3.25, ""], "Первая грузовая компания": [3.22, ""],
+  "Самолёт": [3.88, "без проектного долга и эскроу"], "Полюс": [1.1, "оценка аналитиков"]
+};
+FIN.forEach(function(f){ if (ND[f.issuer]){ f.nd = ND[f.issuer][0]; f.ndNote = ND[f.issuer][1]; } });
+
+const LIGHT_NAMES = {debt: "Долговая нагрузка", profit: "Прибыль компании", rating: "Рейтинг надёжности", spread: "Доплата за риск"};
+function mkLight(key, status, value, comment){ return {key: key, title: LIGHT_NAMES[key], status: status, value: value, comment: comment}; }
+
+function lightDebt(f){
+  if (!f || f.nd == null) return mkLight("debt", "na", "нет данных", "Показателя долга по этому эмитенту пока нет в приложении.");
+  const v = f.nd;
+  let st, txt;
+  if (v <= 2.5){ st = "green"; txt = "низкая, долг легко погасить из прибыли"; }
+  else if (v <= 4){ st = "yellow"; txt = "умеренная, на погашение долга из операционной прибыли нужно около " + nf(v, 1) + " лет"; }
+  else { st = "red"; txt = "высокая, долг велик относительно прибыли"; }
+  return mkLight("debt", st, nf(v, 2) + "×", "Чистый долг / EBITDA: " + txt + (f.ndNote ? " (" + f.ndNote + ")" : "") + ".");
+}
+function lightProfit(f){
+  if (!f) return mkLight("profit", "na", "нет данных", "Отчётности по этому эмитенту пока нет в приложении.");
+  const m = f.metrics.find(function(x){ return /чистая прибыль/i.test(x.name); }) || f.metrics.find(function(x){ return /ebitda/i.test(x.name); });
+  if (!m) return mkLight("profit", "na", "нет данных", "Отчётности по этому эмитенту пока нет в приложении.");
+  const info = changeInfo(m.prev, m.cur);
+  let st, txt;
+  if (m.cur < 0){ st = "red"; txt = "убыток " + fmtVal(Math.abs(m.cur), m.dec) + " " + m.unit; }
+  else if (m.prev == null){ st = "green"; txt = "положительная (" + fmtVal(m.cur, m.dec) + " " + m.unit + ")"; }
+  else if (m.prev <= 0){ st = "green"; txt = "вышла из убытка в плюс"; }
+  else if (m.cur >= m.prev){ st = "green"; txt = "выросла (" + info.text + ")"; }
+  else { st = "yellow"; txt = "снизилась (" + info.text + "), но остаётся положительной"; }
+  const e = f.metrics.find(function(x){ return /ebitda/i.test(x.name) && x !== m; });
+  const extra = e && e.prev != null ? "; EBITDA " + changeInfo(e.prev, e.cur).text : "";
+  return mkLight("profit", st, info.text, m.name + " за " + f.labels[1] + ": " + txt + extra + ".");
+}
+function lightRating(meta){
+  if (!meta) return mkLight("rating", "na", "нет в базе", "Рейтинг этого эмитента пока не внесён. Проверьте сайты АКРА, «Эксперта РА» или НКР.");
+  if (meta.sovereign) return mkLight("rating", "green", "госдолг", "Государственная облигация: риск эмитента минимален.");
+  const unstable = meta.outlook === "negative" || meta.outlook === "developing";
+  let st, txt;
+  if (meta.tier <= 3){
+    st = unstable ? "yellow" : "green";
+    txt = unstable ? "высокий уровень, но прогноз не стабильный: агентство допускает понижение" : "высокий уровень надёжности";
+  } else if (meta.tier <= 6){ st = "yellow"; txt = "средний уровень надёжности"; }
+  else { st = "red"; txt = "низкий уровень: заёмщик слабее надёжных эмитентов"; }
+  return mkLight("rating", st, meta.short.split(",")[0], "Рейтинг " + meta.short + ": " + txt + ".");
+}
+function daysBetween(a, b){ return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+function nearestOfz(list, target, excludeSecid){
+  if (!target) return null;
+  let best = null, bestDiff = Infinity;
+  (list || []).forEach(function(x){
+    if (x.secid === excludeSecid || !norm(x.name).startsWith("офз") || x.yield == null || !x.matdate) return;
+    if (!/пд|ад/.test(norm(x.fullName || ""))) return;
+    const diff = Math.abs(daysBetween(target, x.matdate));
+    if (diff < bestDiff){ bestDiff = diff; best = x; }
+  });
+  return best;
+}
+function lightSpread(d, list, today, couponTypeText){
+  if (d.yield == null) return mkLight("spread", "na", "нет данных", "Нет данных о доходности бумаги.");
+  const target = (d.offer && d.offer >= today) ? d.offer : d.matdate;
+  const ofz = nearestOfz(list, target, d.secid);
+  if (!ofz) return mkLight("spread", "na", "нет данных", "Не удалось подобрать ОФЗ для сравнения.");
+  const spread = d.yield - ofz.yield;
+  let st, txt;
+  if (spread <= 2.5){ st = "green"; txt = spread < 0 ? "доходность даже ниже ОФЗ, это необычно: проверьте цену" : "небольшая доплата, рынок считает эмитента надёжным"; }
+  else if (spread <= 5){ st = "yellow"; txt = "заметная доплата, рынок видит умеренный риск"; }
+  else { st = "red"; txt = "очень большая доплата, рынок видит повышенный риск"; }
+  const floating = /^плавающ/.test(couponTypeText || "") ? " Для плавающего купона сравнение приблизительное." : "";
+  return mkLight("spread", st, (spread >= 0 ? "+" : "−") + nf(Math.abs(spread), 1) + " п.п.",
+    "Доходность " + nf(d.yield, 1) + "% против " + nf(ofz.yield, 1) + "% у ближайшей по сроку " + ofz.name + ": " + txt + "." + floating);
+}
+function isOfz(d){ return norm(d.name).startsWith("офз"); }
+function buildLights(d, list, today, couponTypeText){
+  if (isOfz(d)) return [lightRating(ratingMeta(d.name))];
+  const f = finFor(d.name);
+  return [lightDebt(f), lightProfit(f), lightRating(ratingMeta(d.name)), lightSpread(d, list, today, couponTypeText)];
+}
+function buildVerdict(lights, d){
+  if (isOfz(d)) return {status: "green", head: "Риск эмитента: минимальный",
+    text: "Это государственная облигация (ОФЗ): риска компании нет. Главный риск другой: если ставки вырастут, цена облигации может временно снизиться. При удержании до погашения вы получите номинал и купоны."};
+  const known = lights.filter(function(l){ return l.status !== "na"; });
+  if (known.length < 2) return {status: "na", head: "Риск эмитента: не оценён",
+    text: "Данных для оценки слишком мало. Проверьте рейтинг и отчётность эмитента на сайтах агентств и в приложении брокера."};
+  const reds = known.filter(function(l){ return l.status === "red"; });
+  const yellows = known.filter(function(l){ return l.status === "yellow"; });
+  const names = function(a){ return a.map(function(l){ return l.title.toLowerCase(); }).join(", "); };
+  let v;
+  if (reds.length) v = {status: "red", head: "Риск эмитента: высокий",
+    text: "Тревожные сигналы: " + names(reds) + ". Такие облигации обычно считают рискованными, особенно для начинающих."};
+  else if (yellows.length >= 2) v = {status: "yellow", head: "Риск эмитента: средний",
+    text: "Есть нюансы: " + names(yellows) + ". Бумага не выглядит опасной, но стоит присмотреться к этим пунктам."};
+  else if (yellows.length === 1) v = {status: "green", head: "Риск эмитента: низкий",
+    text: "В целом спокойно. Обратите внимание на один пункт: " + names(yellows) + "."};
+  else v = {status: "green", head: "Риск эмитента: низкий", text: "По всем доступным показателям эмитент выглядит надёжно."};
+  if (known.length < lights.length) v.text += " Оценка по " + known.length + " из " + lights.length + " показателей: по остальным данных нет.";
+  return v;
+}
+function importantDates(d, today){
+  const out = [];
+  if (d.nextCoupon && d.nextCoupon >= today){
+    const n = daysBetween(today, d.nextCoupon);
+    out.push("📅 Купон " + (n === 0 ? "сегодня" : "через " + n + " дн."));
+  }
+  if (d.offer && d.offer >= today) out.push("🔔 Оферта через " + daysBetween(today, d.offer) + " дн.");
+  if (d.matdate){
+    const n = daysBetween(today, d.matdate);
+    if (n >= 0) out.push("🏁 Погашение " + (n >= 365 ? "через " + nf(n / 365.25, 1) + " г." : "через " + n + " дн."));
+  }
+  return out;
+}
+
+/* калькулятор дохода */
+const MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+function calcInvest(d, coupons, amount, today){
+  const face = d.face, price = d.price;
+  if (!(face > 0) || !(price > 0)) return null;
+  const perBond = price * face / 100 + (d.accrued || 0);
+  const n = Math.floor(amount / perBond);
+  if (n < 1) return {n: 0, perBond: perBond};
+  const cost = n * perBond;
+  const future = (coupons || []).filter(function(c){ return c.coupondate && c.coupondate >= today; });
+  const known = future.filter(function(c){ return c.value != null; });
+  const unknownFuture = future.length - known.length;
+  const horizon = new Date(Date.parse(today) + 365 * 86400000).toISOString().slice(0, 10);
+  const perCoupon = function(c){ return c.value * n; };
+  const coupons12 = known.filter(function(c){ return c.coupondate <= horizon; }).reduce(function(a, c){ return a + perCoupon(c); }, 0);
+  const couponsTotal = known.reduce(function(a, c){ return a + perCoupon(c); }, 0);
+  const redemption = n * face;
+  const profitPre = couponsTotal + redemption - cost;
+  const tax = 0.13 * Math.max(0, profitPre);
+  const years = d.matdate ? Math.max(0, daysBetween(today, d.matdate) / 365.25) : null;
+  // график ближайших выплат
+  const events = known.map(function(c){ return {date: c.coupondate, amount: perCoupon(c), kind: "купон"}; });
+  if (d.matdate && d.matdate >= today) events.push({date: d.matdate, amount: redemption, kind: "возврат номинала"});
+  events.sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  // купоны по ближайшим 12 «месяцам» (окно ровно 365 дней, поэтому сумма совпадает с «за год»)
+  const step = 365 / 12;
+  const months = [];
+  for (let i = 0; i < 12; i++){
+    const mid = new Date(Date.parse(today) + (i * step + step / 2) * 86400000);
+    months.push({label: MONTHS[mid.getUTCMonth()], sum: 0});
+  }
+  known.forEach(function(c){
+    const dd = daysBetween(today, c.coupondate);
+    if (dd < 0 || dd > 365) return;
+    months[Math.min(11, Math.floor(dd / step))].sum += perCoupon(c);
+  });
+  return {n: n, perBond: perBond, cost: cost, coupons12: coupons12, perMonth: coupons12 / 12, couponsTotal: couponsTotal,
+    redemption: redemption, profitPre: profitPre, tax: tax, profitNet: profitPre - tax, years: years,
+    unknownFuture: unknownFuture, events: events.slice(0, 6), months: months};
+}
+function rub(x){ return nf(x, 0) + " ₽"; }
+function calcOutHtml(d, r){
+  if (!r) return '<div class="cnote">Для этой бумаги не хватает данных о цене или номинале.</div>';
+  if (r.n === 0) return '<div class="cl">Этой суммы не хватает даже на одну облигацию: она стоит около <b>' + rub(r.perBond) + "</b> с учётом НКД.</div>";
+  const maxM = Math.max.apply(null, r.months.map(function(m){ return m.sum; })) || 1;
+  const bars = r.months.map(function(m){
+    return '<div class="mb"><i style="height:' + Math.round(m.sum / maxM * 56) + 'px"></i>' + m.label + "</div>";
+  }).join("");
+  const pays = r.events.map(function(e){
+    return '<div class="pay"><span>' + fdate(e.date) + " · " + esc(e.kind) + "</span><b>" + rub(e.amount) + "</b></div>";
+  }).join("");
+  const notes = [];
+  if (r.unknownFuture > 0) notes.push("Часть будущих купонов ещё не определена, поэтому расчёт ведётся по известным.");
+  if (d.offer && d.offer >= todayISO()) notes.push("Есть оферта: срок владения может быть короче, а условия после неё могут измениться.");
+  notes.push("Налог 13% на доход удерживает брокер (при доходе свыше 2,4 млн ₽ в год ставка выше). Комиссия брокера не учтена. Расчёт примерный и не обещает доход.");
+  return '<div class="cl">Вы купите <b>' + r.n + " шт.</b> примерно на <b>" + rub(r.cost) + "</b> (цена с НКД).</div>"
+    + '<div class="ctiles">'
+    + '<div class="ctile"><small>Купоны за год</small><b>≈ ' + rub(r.coupons12) + "</b><i>до налога, в среднем " + rub(r.perMonth) + " в месяц</i></div>"
+    + '<div class="ctile"><small>После налога 13%</small><b>≈ ' + rub(r.coupons12 * 0.87) + "</b><i>за год</i></div>"
+    + '<div class="ctile wide"><small>Если держать до погашения' + (r.years != null ? " (" + nf(r.years, 1) + " г.)" : "") + "</small><b>доход ≈ " + rub(r.profitNet) + "</b><i>после налога: купоны " + rub(r.couponsTotal) + " + номинал " + rub(r.redemption) + " − покупка " + rub(r.cost) + "</i></div></div>"
+    + '<div class="cap">Когда придут купоны (ближайшие 12 месяцев)</div><div class="mbars">' + bars + "</div>"
+    + '<div class="cap" style="margin-top:12px">Ближайшие выплаты</div>' + pays
+    + '<div class="cnote">' + notes.map(esc).join("<br>") + "</div>";
+}
+function calcHtml(d, amount, r){
+  return '<div class="calc"><h3>Сколько я получу</h3><div class="sub">Укажите сумму, которую готовы вложить</div>'
+    + '<div class="amt"><input id="amt" type="number" inputmode="numeric" min="0" step="1000" value="' + amount + '"><span>₽</span></div>'
+    + '<div class="chips" id="amtChips">' + [50000, 100000, 300000, 500000].map(function(a){ return '<button class="chip" data-amt="' + a + '">' + nf(a, 0) + "</button>"; }).join("")
+    + '</div><div id="calcOut">' + calcOutHtml(d, r) + "</div></div>";
+}
+function analysisHtml(v, lights, dates){
+  const dot = {green: "g", yellow: "y", red: "r", na: "n"}, emoji = {green: "🟢", yellow: "🟡", red: "🔴", na: "⚪"};
+  return '<div class="verdict v-' + v.status + '"><div class="vh">' + emoji[v.status] + " " + esc(v.head) + '</div><div class="vt">' + esc(v.text) + "</div>"
+    + (dates.length ? '<div class="dts">' + dates.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" : "") + "</div>"
+    + '<div class="lights">' + lights.map(function(l){
+      return '<div class="lt"><span class="dot ' + dot[l.status] + '"></span><div class="lc"><b>' + esc(l.title) + "</b><small>" + esc(l.comment) + "</small></div><em>" + esc(l.value) + "</em></div>";
+    }).join("") + "</div>"
+    + '<details class="how"><summary>Как это считается</summary><div>'
+    + "<b>Долговая нагрузка:</b> чистый долг делят на годовую операционную прибыль (EBITDA). До 2,5× спокойно, 2,5–4× умеренно, выше 4× тревожно. "
+    + "<b>Прибыль:</b> растёт или есть убыток. "
+    + "<b>Рейтинг:</b> оценка надёжности от агентств (AAA высшая). Негативный или развивающийся прогноз значит, что понижение возможно. "
+    + "<b>Доплата за риск:</b> на сколько доходность выше, чем у ближайшей по сроку ОФЗ: до 2,5 п.п. спокойно, 2,5–5 заметно, больше 5 рынок видит риск. "
+    + "Светофор считается по простым правилам и не заменяет самостоятельный анализ. Это справка, а не инвестиционная рекомендация."
+    + "</div></details>";
+}
+
+/* ---------- загрузка списков ---------- */
+async function loadShares(){
+  const url = ISS + "/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata"
+    + "&securities.columns=SECID,SHORTNAME,SECNAME,ISIN,PREVPRICE,LOTSIZE,CURRENCYID,LATNAME"
+    + "&marketdata.columns=SECID,LAST,LASTCHANGEPRCNT,ISSUECAPITALIZATION";
+  const data = await getJSON(url);
+  const md = {};
+  rowsOf(data.marketdata).forEach(function(m){ md[m.SECID] = m; });
+  return rowsOf(data.securities).map(function(s){
+    const m = md[s.SECID] || {};
+    const d = {
+      type: "shares", secid: s.SECID, name: s.SHORTNAME, fullName: s.SECNAME, isin: s.ISIN,
+      price: m.LAST || s.PREVPRICE, currency: unitSign(s.CURRENCYID),
+      change: m.LASTCHANGEPRCNT == null ? null : m.LASTCHANGEPRCNT,
+      lot: s.LOTSIZE, cap: m.ISSUECAPITALIZATION ? m.ISSUECAPITALIZATION / 1e9 : null
+    };
+    d.hay = norm([d.name, d.fullName, d.secid, d.isin, s.LATNAME].join(" "));
+    return d;
+  });
+}
+
+async function loadBonds(){
+  const boards = ["TQOB", "TQCB", "TQIR"];
+  const results = await Promise.allSettled(boards.map(function(b){
+    const url = ISS + "/engines/stock/markets/bonds/boards/" + b + "/securities.json?iss.meta=off&iss.only=securities,marketdata"
+      + "&securities.columns=SECID,SHORTNAME,SECNAME,ISIN,PREVPRICE,YIELDATPREVWAPRICE,COUPONVALUE,COUPONPERIOD,COUPONPERCENT,NEXTCOUPON,MATDATE,OFFERDATE,FACEVALUE,FACEUNIT,CURRENCYID,ACCRUEDINT,LATNAME"
+      + "&marketdata.columns=SECID,LAST,YIELD";
+    return getJSON(url);
+  }));
+  const seen = {}, out = [];
+  let ok = 0;
+  results.forEach(function(res){
+    if (res.status !== "fulfilled") return;
+    ok++;
+    const data = res.value, md = {};
+    rowsOf(data.marketdata).forEach(function(m){ md[m.SECID] = m; });
+    rowsOf(data.securities).forEach(function(s){
+      if (seen[s.SECID]) return;
+      seen[s.SECID] = true;
+      const m = md[s.SECID] || {};
+      const d = {
+        type: "bonds", secid: s.SECID, name: s.SHORTNAME, fullName: s.SECNAME, isin: s.ISIN,
+        price: m.LAST || s.PREVPRICE, yield: m.YIELD || s.YIELDATPREVWAPRICE,
+        couponValue: s.COUPONVALUE, couponPeriod: s.COUPONPERIOD, couponPercent: s.COUPONPERCENT,
+        nextCoupon: s.NEXTCOUPON, matdate: s.MATDATE, offer: s.OFFERDATE,
+        face: s.FACEVALUE, faceUnit: s.FACEUNIT || s.CURRENCYID, accrued: s.ACCRUEDINT
+      };
+      d.hay = norm([d.name, d.fullName, d.secid, d.isin, s.LATNAME].join(" "));
+      out.push(d);
+    });
+  });
+  if (!ok) throw new Error("не удалось загрузить облигации");
+  return out;
+}
+
+function searchList(list, query){
+  const q = norm(query);
+  const tokens = String(query).split(/\s+/).map(norm).filter(Boolean);
+  if (!tokens.length) return [];
+  const exact = list.filter(function(d){ return norm(d.secid) === q || norm(d.isin) === q; });
+  if (exact.length) return exact;
+  return list.filter(function(d){ return tokens.every(function(t){ return d.hay.indexOf(t) >= 0; }); });
+}
+
+/* ---------- подробности по облигации ---------- */
+function freqText(period){
+  if (!period) return "нет данных";
+  const times = Math.round(365 / period);
+  const names = {12: "ежемесячно", 4: "ежеквартально", 2: "раз в полгода", 1: "раз в год"};
+  return (names[times] || (times + " раз в год")) + " (раз в " + period + " дн.)";
+}
+function couponType(coupons, today){
+  if (!coupons || !coupons.length) return "нет данных";
+  const future = coupons.filter(function(c){ return (c.coupondate || "") >= today; });
+  if (!future.length) return "будущих купонов нет";
+  const pcts = future.map(function(c){ return c.valueprc; });
+  const vals = future.map(function(c){ return c.value; });
+  const unknown = pcts.map(function(p, i){ return p == null && vals[i] == null; });
+  if (unknown.every(Boolean)) return "плавающий или индексируемый (размер ближайших купонов не определён)";
+  if (unknown.some(Boolean)) return "плавающий или переменный (часть будущих купонов ещё не определена)";
+  const series = pcts.every(function(p){ return p != null; }) ? pcts : vals;
+  if (series.every(function(x){ return x === 0; })) return "без купона (дисконтная облигация)";
+  const distinct = new Set(series.map(function(x){ return Math.round(x * 10000) / 10000; }));
+  if (distinct.size > 1) return "переменный, ступенчатый (размер купонов известен заранее)";
+  return "постоянный (фиксированная ставка)";
+}
+function amortText(amorts, matdate){
+  const early = (amorts || []).filter(function(a){ return a.amortdate && a.amortdate < (matdate || "9999"); })
+    .sort(function(a, b){ return a.amortdate < b.amortdate ? -1 : 1; });
+  if (!early.length) return "нет";
+  const n = early[0];
+  const part = n.valueprc != null ? ", " + nf(n.valueprc, 1) + "% номинала" : "";
+  return "да, ближайшая " + fdate(n.amortdate) + part + " (всего выплат: " + early.length + ")";
+}
+function offerText(offers, fallback, today){
+  const future = (offers || []).filter(function(o){ return (o.offerdate || "") >= today; })
+    .sort(function(a, b){ return a.offerdate < b.offerdate ? -1 : 1; });
+  if (future.length){
+    const o = future[0];
+    let t = "да, " + fdate(o.offerdate);
+    if (o.offerdatestart && o.offerdateend) t += " (подача заявок " + fdate(o.offerdatestart) + " – " + fdate(o.offerdateend) + ")";
+    if (o.price != null) t += ", цена выкупа " + nf(o.price, 1) + "%";
+    return t;
+  }
+  return fallback ? "да, " + fdate(fallback) : "нет";
+}
+function qualifiedText(desc){
+  const v = String((desc || {}).ISQUALIFIEDINVESTORS == null ? "" : desc.ISQUALIFIEDINVESTORS).trim().toLowerCase();
+  if (v === "1" || v === "true" || v === "да") return "🔒 только для квалифицированных инвесторов";
+  if (v === "0" || v === "false" || v === "нет") return "✅ доступна всем инвесторам";
+  return "нет данных (проверьте в приложении брокера)";
+}
+async function fetchBlock(secid, block){
+  let out = [], start = 0;
+  for (let i = 0; i < 10; i++){
+    const data = await getJSON(ISS + "/securities/" + secid + "/bondization.json?iss.meta=off&iss.only=" + block + "&start=" + start + "&limit=100");
+    const part = rowsOf(data[block]);
+    out = out.concat(part);
+    if (part.length < 100) break;
+    start += 100;
+  }
+  return out;
+}
+async function fetchDescription(secid){
+  const data = await getJSON(ISS + "/securities/" + secid + ".json?iss.meta=off&iss.only=description");
+  const o = {};
+  rowsOf(data.description).forEach(function(r){ o[r.name] = r.value; });
+  return o;
+}
+async function loadBondDetails(b){
+  const today = todayISO();
+  const res = await Promise.allSettled([
+    fetchDescription(b.secid), fetchBlock(b.secid, "coupons"), fetchBlock(b.secid, "amortizations"), fetchBlock(b.secid, "offers")
+  ]);
+  const v = function(r){ return r.status === "fulfilled" ? r.value : null; };
+  return {
+    qualified: v(res[0]) !== null ? qualifiedText(v(res[0])) : "нет данных (проверьте в приложении брокера)",
+    couponType: v(res[1]) !== null ? couponType(v(res[1]), today) : "нет данных",
+    amort: v(res[2]) !== null ? amortText(v(res[2]), b.matdate) : "нет данных",
+    offer: offerText(v(res[3]) || [], b.offer, today),
+    raw: {coupons: v(res[1]) || [], amorts: v(res[2]) || [], offers: v(res[3]) || []}
+  };
+}
+
+/* ---------- график ---------- */
+async function loadCandles(type, secid, days){
+  const iso = function(d){ return d.toISOString().slice(0, 10); };
+  const url = ISS + "/engines/stock/markets/" + type + "/securities/" + secid + "/candles.json?from=" + iso(new Date(Date.now() - days * 86400000))
+    + "&till=" + iso(new Date()) + "&interval=24&iss.meta=off";
+  const data = await getJSON(url);
+  return rowsOf(data.candles).filter(function(c){ return c.close != null; })
+    .map(function(c){ return {d: String(c.begin).slice(0, 10), v: Number(c.close)}; });
+}
+// </logic>
+
+// <demo>
+function demoSeed(str){ let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; }
+function demoTable(cols, objs){ return {columns: cols, data: objs.map(function(o){ return cols.map(function(c){ return o[c] === undefined ? null : o[c]; }); })}; }
+function demoDay(offset){ return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10); }
+function demoFetch(url){
+  return new Promise(function(resolve){
+    setTimeout(function(){ resolve(demoData(url)); }, 120);
+  });
+}
+function demoBonds(){
+  return {
+      TQOB: [
+        ["SU26247RMFS3","ОФЗ 26247","ОФЗ-ПД 26247 ","RU000A103X66",90.5,15.2,32.5,182,13.0,demoDay(60),demoDay(2900),null],
+        ["SU26253RMFS1","ОФЗ 26253","ОФЗ-ПД 26253 ","RU000A10CAB4",84.15,16.65,32.4,182,13.0,demoDay(40),demoDay(4200),null],
+        ["SU29006RMFS2","ОФЗ 29006","ОФЗ-ПК 29006 ","RU000A0JXFM1",99.4,16.0,35.2,91,14.1,demoDay(30),demoDay(1500),null]
+      ],
+      TQCB: [
+        ["RZD28","РЖД-28 обл","РЖД БО 28","RU000A1RZD28",96.3,15.9,34.9,182,13.95,demoDay(80),demoDay(700),null],
+        ["MTS28","МТС 001Р-28","МТС 001Р-28","RU000A0MTS28",99.25,15.3,10.9,30,13.25,demoDay(20),demoDay(380),demoDay(170)],
+        ["PGK04","ПГК3Р04","ПГК 003Р-04","RU000A10EYV6",99.1,17.1,12.7,30,15.4,demoDay(15),demoDay(1000),null],
+        ["POCH1","ПочтаР1Р10","Почта России 1Р-10","RU000A0POCH1",96.0,17.0,13.0,30,15.0,demoDay(10),demoDay(900),null]
+      ],
+      TQIR: []
+    };
+}
+function demoData(url){
+  if (url.indexOf("/boards/TQBR/") >= 0){
+    const sh = [
+      ["SBER","Сбербанк","Сбербанк России ПАО ао","RU0009029540",301.2,0.45,6500e9,10],
+      ["SBERP","Сбербанк-п","Сбербанк России ПАО ап","RU0009029557",289.4,-0.31,6500e9,10],
+      ["GAZP","ГАЗПРОМ ао","Газпром ПАО ао","RU0007661625",128.9,-1.2,3050e9,10],
+      ["LKOH","ЛУКОЙЛ","ЛУКОЙЛ НК ПАО ао","RU0009024277",7120,0.8,4900e9,1],
+      ["YDEX","Яндекс","Яндекс Н.В. ао","NL0009805522",4180,2.1,1700e9,1],
+      ["MTSS","МТС-ао","МТС ПАО ао","RU0007775219",212.5,-0.15,420e9,10]
+    ];
+    return {
+      securities: demoTable(["SECID","SHORTNAME","SECNAME","ISIN","PREVPRICE","LOTSIZE","CURRENCYID","LATNAME"],
+        sh.map(function(s){ return {SECID:s[0],SHORTNAME:s[1],SECNAME:s[2],ISIN:s[3],PREVPRICE:s[4],LOTSIZE:s[7],CURRENCYID:"SUR",LATNAME:s[0]}; })),
+      marketdata: demoTable(["SECID","LAST","LASTCHANGEPRCNT","ISSUECAPITALIZATION"],
+        sh.map(function(s){ return {SECID:s[0],LAST:s[4],LASTCHANGEPRCNT:s[5],ISSUECAPITALIZATION:s[6]}; }))
+    };
+  }
+  if (url.indexOf("/boards/") >= 0 && url.indexOf("/bonds/") >= 0){
+    const all = demoBonds();
+    const b = url.match(/boards\/(\w+)\//)[1];
+    const list = all[b] || [];
+    return {
+      securities: demoTable(["SECID","SHORTNAME","SECNAME","ISIN","PREVPRICE","YIELDATPREVWAPRICE","COUPONVALUE","COUPONPERIOD","COUPONPERCENT","NEXTCOUPON","MATDATE","OFFERDATE","FACEVALUE","FACEUNIT","CURRENCYID","ACCRUEDINT","LATNAME"],
+        list.map(function(s){ return {SECID:s[0],SHORTNAME:s[1],SECNAME:s[2],ISIN:s[3],PREVPRICE:s[4],YIELDATPREVWAPRICE:s[5],COUPONVALUE:s[6],COUPONPERIOD:s[7],COUPONPERCENT:s[8],NEXTCOUPON:s[9],MATDATE:s[10],OFFERDATE:s[11],FACEVALUE:1000,FACEUNIT:"SUR",CURRENCYID:"SUR",ACCRUEDINT:12.34,LATNAME:s[0]}; })),
+      marketdata: demoTable(["SECID","LAST","YIELD"], list.map(function(s){ return {SECID:s[0],LAST:null,YIELD:null}; }))
+    };
+  }
+  if (url.indexOf("/candles.json") >= 0){
+    const secid = url.match(/securities\/([^\/]+)\/candles/)[1];
+    const from = url.match(/from=([\d-]+)/)[1], till = url.match(/till=([\d-]+)/)[1];
+    const isBond = url.indexOf("/bonds/") >= 0;
+    let seed = demoSeed(secid), p = isBond ? 95 : 250 + (seed % 200);
+    const data = [];
+    for (let t = new Date(from + "T00:00:00Z"); t <= new Date(till + "T00:00:00Z"); t = new Date(t.getTime() + 86400000)){
+      if (t.getUTCDay() === 0 || t.getUTCDay() === 6) continue;
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const step = ((seed / 2147483648) - 0.48) * (isBond ? 0.4 : 5);
+      p = Math.max(1, p + step);
+      data.push([p, p, p, p, 1, 1, t.toISOString().slice(0, 10) + " 00:00:00", t.toISOString().slice(0, 10) + " 23:59:59"]);
+    }
+    return {candles: {columns: ["open","close","high","low","value","volume","begin","end"], data: data}};
+  }
+  if (url.indexOf("/bondization.json") >= 0){
+    const secid = url.match(/securities\/([^\/]+)\/bondization/)[1];
+    const block = url.match(/iss\.only=(\w+)/)[1];
+    if (block === "coupons"){
+      const out = [];
+      const floating = secid === "SU29006RMFS2";
+      for (let i = -3; i < 8; i++) out.push({coupondate: demoDay(30 * i + 10), valueprc: floating && i > 1 ? null : 13.0, value: floating && i > 1 ? null : 32.5});
+      return {coupons: demoTable(["coupondate","valueprc","value"], out)};
+    }
+    if (block === "amortizations"){
+      const b = demoBonds(); let mat = demoDay(1000);
+      Object.keys(b).forEach(function(k){ b[k].forEach(function(r){ if (r[0] === secid) mat = r[10]; }); });
+      return {amortizations: demoTable(["amortdate","valueprc"], [{amortdate: mat, valueprc: 100}])};
+    }
+    if (block === "offers") return {offers: demoTable(["offerdate","offerdatestart","offerdateend","price"],
+      secid === "MTS28" ? [{offerdate: demoDay(170), offerdatestart: demoDay(160), offerdateend: demoDay(167), price: 100}] : [])};
+  }
+  if (url.indexOf("iss.only=description") >= 0){
+    const secid = url.match(/securities\/([^\/.]+)\.json/)[1];
+    return {description: demoTable(["name","value"], [{name: "ISQUALIFIEDINVESTORS", value: secid === "POCH1" ? "1" : "0"}])};
+  }
+  return {};
+}
+// </demo>
+
+// <ui>
+const $ = function(id){ return document.getElementById(id); };
+const state = {tab: "shares", data: {shares: null, bonds: null}, loading: {}, err: {}, detail: null, days: 90, pts: [], hover: -1};
+const CHIPS = {
+  shares: ["Сбербанк", "Газпром", "Лукойл", "Яндекс", "Роснефть", "МТС"],
+  bonds: ["ОФЗ", "РЖД", "МТС", "ПГК", "Сбербанк", "Почта"],
+  fav: []
+};
+
+function haptic(){ try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
+
+function favGet(){ try { return JSON.parse(localStorage.getItem("is_fav") || "[]"); } catch (e) { return []; } }
+function favSet(a){ try { localStorage.setItem("is_fav", JSON.stringify(a)); } catch (e) {} }
+function isFav(d){ return favGet().indexOf(d.type + ":" + d.secid) >= 0; }
+function toggleFav(d){
+  const key = d.type + ":" + d.secid, a = favGet(), i = a.indexOf(key);
+  if (i >= 0) a.splice(i, 1); else a.push(key);
+  favSet(a);
+}
+
+async function ensure(type){
+  if (state.data[type]) return state.data[type];
+  if (state.loading[type]) return state.loading[type];
+  state.err[type] = null;
+  state.loading[type] = (type === "shares" ? loadShares() : loadBonds()).then(function(list){
+    state.data[type] = list; state.loading[type] = null; return list;
+  }).catch(function(e){
+    state.loading[type] = null; state.err[type] = String(e && e.message || e); throw e;
+  });
+  return state.loading[type];
+}
+
+function itemHtml(d){
+  if (d.type === "shares"){
+    const cls = d.change == null ? "muted" : (d.change >= 0 ? "up" : "down");
+    return '<div class="item" data-type="shares" data-secid="' + esc(d.secid) + '"><div class="l"><div class="n">' + esc(d.name) + '</div><div class="s">' + esc(d.secid) + '</div></div>'
+      + '<div class="r"><div class="p">' + nf(d.price) + " " + esc(d.currency) + '</div><div class="badge ' + cls + '">' + signed(d.change) + '</div></div></div>';
+  }
+  return '<div class="item" data-type="bonds" data-secid="' + esc(d.secid) + '"><div class="l"><div class="n">' + esc(d.name) + '</div><div class="s">погашение ' + fdate(d.matdate) + (d.offer ? " · оферта " + fdate(d.offer) : "") + '</div></div>'
+    + '<div class="r"><div class="p">' + nf(d.price) + '%</div><div class="badge up">дох. ' + nf(d.yield) + '%</div></div></div>';
+}
+
+function renderChips(){
+  const c = CHIPS[state.tab] || [];
+  $("chips").innerHTML = c.map(function(t){ return '<button class="chip" data-q="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
+  $("chips").style.display = c.length ? "flex" : "none";
+}
+
+async function renderList(){
+  const box = $("list"), tab = state.tab, q = $("q").value.trim();
+  if (tab === "fav"){
+    $("q").style.display = "none";
+    const keys = favGet();
+    if (!keys.length){ box.innerHTML = '<div class="msg">Пока пусто. Откройте любую бумагу и нажмите ☆, чтобы добавить её сюда.</div>'; return; }
+    box.innerHTML = '<div class="msg">Загружаю…</div>';
+    try { await Promise.all([ensure("shares"), ensure("bonds")]); } catch (e) { return showError(box, "shares"); }
+    if (state.tab !== "fav") return;
+    const items = keys.map(function(k){
+      const p = k.split(":"), list = state.data[p[0]] || [];
+      return list.find(function(d){ return d.secid === p[1]; });
+    }).filter(Boolean);
+    box.innerHTML = items.map(itemHtml).join("") || '<div class="msg">Бумаги из избранного сейчас не торгуются.</div>';
+    return;
+  }
+  $("q").style.display = "";
+  $("q").placeholder = tab === "shares" ? "Название компании, тикер или ISIN" : "Эмитент, название выпуска или ISIN";
+  if (!state.data[tab]){
+    box.innerHTML = '<div class="msg">Загружаю данные биржи…</div>';
+    try { await ensure(tab); } catch (e) { return showError(box, tab); }
+    if (state.tab !== tab) return;
+  }
+  const list = state.data[tab];
+  if (!q){
+    if (tab === "shares"){
+      const top = list.slice().sort(function(a, b){ return (b.cap || 0) - (a.cap || 0); }).slice(0, 25);
+      box.innerHTML = '<div class="hint">Крупнейшие компании по капитализации</div>' + top.map(itemHtml).join("");
+    } else {
+      box.innerHTML = '<div class="msg">Введите эмитента (например, РЖД), название выпуска (ОФЗ 26247) или ISIN. Всего облигаций на бирже: ' + list.length + ".</div>";
+    }
+    return;
+  }
+  const found = searchList(list, q);
+  const issuer = finForQuery(q);
+  const issuerHtml = issuer ? '<div class="issuer">' + finBlockHtml(issuer, "Эмитент") + "</div>" : "";
+  if (!found.length){ box.innerHTML = issuerHtml + '<div class="msg">Ничего не нашёл. Попробуйте другое название, тикер или ISIN.</div>'; return; }
+  if (tab === "bonds") found.sort(function(a, b){ return (a.matdate || "9999") < (b.matdate || "9999") ? -1 : 1; });
+  else found.sort(function(a, b){ return (a.name || "") < (b.name || "") ? -1 : 1; });
+  const shown = found.slice(0, 80);
+  box.innerHTML = issuerHtml + '<div class="hint">Найдено: ' + found.length + (found.length > shown.length ? ", показаны первые " + shown.length : "") + "</div>" + shown.map(itemHtml).join("");
+}
+
+function showError(box, type){
+  box.innerHTML = '<div class="msg">Не удалось загрузить данные биржи.<br><small>' + esc(state.err[type] || "") + '</small><br><button id="retry">Повторить</button></div>';
+  const b = $("retry"); if (b) b.addEventListener("click", function(){ renderList(); });
+}
+
+function setTab(tab){
+  state.tab = tab;
+  document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === tab); });
+  $("q").value = "";
+  renderChips();
+  renderList();
+}
+
+/* ---------- экран бумаги ---------- */
+function row(label, valueHtml){ return '<div class="row"><span>' + label + "</span><b>" + valueHtml + "</b></div>"; }
+
+function detailHtml(d){
+  const star = isFav(d) ? "★" : "☆";
+  let h = '<div class="dtop"><button class="ib" id="back">←</button><div class="t"><b>' + esc(d.name) + "</b><small>" + esc(d.type === "shares" ? d.secid : d.isin) + '</small></div><button class="ib" id="star">' + star + "</button></div>";
+  h += '<div class="wrap">';
+  if (d.type === "shares"){
+    const cls = d.change == null ? "muted" : (d.change >= 0 ? "up" : "down");
+    h += '<div class="tiles"><div class="tile"><small>Цена</small><b>' + nf(d.price) + " " + esc(d.currency) + '</b></div>'
+      + '<div class="tile"><small>За день</small><b class="' + cls + '">' + signed(d.change) + "</b></div>"
+      + '<div class="tile"><small>Размер лота</small><b>' + (d.lot == null ? "нет данных" : d.lot + " шт.") + "</b></div>"
+      + '<div class="tile"><small>Капитализация</small><b>' + (d.cap == null ? "нет данных" : nf(d.cap, 1) + " млрд " + esc(d.currency)) + "</b></div></div>";
+  } else {
+    const sign = unitSign(d.faceUnit);
+    const rub = (d.price != null && d.face != null) ? d.price * d.face / 100 : null;
+    h += '<div class="tiles"><div class="tile"><small>Цена</small><b>' + nf(d.price) + "%</b><i>" + (rub == null ? "" : "= " + nf(rub) + " " + esc(sign)) + "</i></div>"
+      + '<div class="tile"><small>Доходность</small><b class="up">' + nf(d.yield) + "%</b><i>к погашению</i></div>"
+      + '<div class="tile"><small>Номинал</small><b>' + (d.face == null ? "нет данных" : nf(d.face) + " " + esc(sign)) + "</b></div>"
+      + '<div class="tile"><small>К оплате</small><b>' + (rub == null || d.accrued == null ? "нет данных" : "≈ " + nf(rub + d.accrued) + " " + esc(sign)) + "</b><i>цена + НКД " + (d.accrued == null ? "" : nf(d.accrued) + " " + esc(sign)) + "</i></div></div>";
+  }
+  if (d.type === "bonds") h += '<div id="analysis"><div class="msg">Анализирую эмитента…</div></div><div id="calcbox"></div>';
+  h += '<div class="chart"><div class="periods" id="periods">'
+    + [[30, "1М"], [90, "3М"], [180, "6М"], [365, "1Г"]].map(function(p){ return '<button data-days="' + p[0] + '"' + (p[0] === state.days ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("")
+    + '</div><canvas id="cv"></canvas><div class="tip" id="tip"> </div></div>';
+  h += finSection(d.name);
+  if (d.type === "bonds"){
+    const sign = unitSign(d.faceUnit), rating = ratingFor(d.name);
+    h += '<div class="box">'
+      + row("Купон", d.couponValue == null ? "нет данных" : nf(d.couponValue) + " " + esc(sign) + " (" + nf(d.couponPercent) + "% годовых)")
+      + row("Частота выплат", esc(freqText(d.couponPeriod)))
+      + row("Тип купона", '<span id="x-ct" style="color:inherit">загрузка…</span>')
+      + row("Следующий купон", fdate(d.nextCoupon))
+      + row("Погашение", fdate(d.matdate))
+      + row("Оферта", '<span id="x-of">загрузка…</span>')
+      + row("Амортизация", '<span id="x-am">загрузка…</span>')
+      + row("Рейтинг", rating ? esc(rating) : "нет в базе приложения. Проверьте на сайтах АКРА, «Эксперта РА» или НКР")
+      + row("Кому доступна", '<span id="x-qa">загрузка…</span>')
+      + row("ISIN", esc(d.isin))
+      + "</div>";
+  } else {
+    h += '<div class="box">' + row("Тикер", esc(d.secid)) + row("ISIN", esc(d.isin)) + row("Полное название", esc(d.fullName)) + "</div>";
+  }
+  h += '<div class="foot">Данные Мосбиржи. Справка, не инвестиционная рекомендация.</div></div>';
+  return h;
+}
+
+function drawChart(){
+  const cv = $("cv"); if (!cv) return;
+  const pts = state.pts, dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement);
+  const hint = (css.getPropertyValue("--hint") || "#888").trim() || "#888";
+  const line = (css.getPropertyValue("--line") || "#ddd").trim() || "#ddd";
+  if (pts.length < 2){
+    ctx.fillStyle = hint; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Недостаточно сделок для графика", w / 2, h / 2); return;
+  }
+  const padL = 4, padR = 4, padT = 16, padB = 22;
+  const vals = pts.map(function(p){ return p.v; });
+  let min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  if (min === max){ min -= 1; max += 1; }
+  const x = function(i){ return padL + (w - padL - padR) * i / (pts.length - 1); };
+  const y = function(v){ return padT + (h - padT - padB) * (1 - (v - min) / (max - min)); };
+  const up = vals[vals.length - 1] >= vals[0];
+  const color = up ? "#16a34a" : "#dc2626";
+  ctx.strokeStyle = line; ctx.lineWidth = 1;
+  for (let g = 0; g < 3; g++){
+    const gy = padT + (h - padT - padB) * g / 2;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+  }
+  const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+  grad.addColorStop(0, color + "55"); grad.addColorStop(1, color + "00");
+  ctx.beginPath(); ctx.moveTo(x(0), y(vals[0]));
+  vals.forEach(function(v, i){ ctx.lineTo(x(i), y(v)); });
+  ctx.lineTo(x(vals.length - 1), h - padB); ctx.lineTo(x(0), h - padB); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x(0), y(vals[0]));
+  vals.forEach(function(v, i){ ctx.lineTo(x(i), y(v)); });
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.fillStyle = hint; ctx.font = "11px sans-serif";
+  ctx.textAlign = "left"; ctx.fillText(fdate(pts[0].d).slice(0, 5), padL, h - 6);
+  ctx.textAlign = "right"; ctx.fillText(fdate(pts[pts.length - 1].d).slice(0, 5), w - padR, h - 6);
+  ctx.textAlign = "left"; ctx.fillText(nf(max), padL + 2, padT - 4);
+  ctx.fillText(nf(min), padL + 2, h - padB - 4);
+  if (state.hover >= 0 && state.hover < pts.length){
+    const i = state.hover;
+    ctx.strokeStyle = hint; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(x(i), padT); ctx.lineTo(x(i), h - padB); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x(i), y(vals[i]), 4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function updateTip(){
+  const tip = $("tip"); if (!tip) return;
+  const pts = state.pts, d = state.detail;
+  if (!pts.length){ tip.textContent = " "; return; }
+  const unit = d && d.type === "shares" ? d.currency : "%";
+  if (state.hover >= 0 && state.hover < pts.length){
+    tip.textContent = fdate(pts[state.hover].d) + " · " + nf(pts[state.hover].v) + " " + unit;
+    return;
+  }
+  const first = pts[0].v, last = pts[pts.length - 1].v, vals = pts.map(function(p){ return p.v; });
+  tip.innerHTML = 'За период: <b class="' + (last >= first ? "up" : "down") + '">' + signed((last / first - 1) * 100) + "</b> · мин " + nf(Math.min.apply(null, vals)) + " · макс " + nf(Math.max.apply(null, vals));
+}
+
+async function loadChart(){
+  const d = state.detail; if (!d) return;
+  const token = d.secid + ":" + state.days;
+  state.chartToken = token; state.hover = -1;
+  const tip = $("tip"); if (tip) tip.textContent = "Загружаю график…";
+  try {
+    const pts = await loadCandles(d.type, d.secid, state.days);
+    if (state.chartToken !== token) return;
+    state.pts = pts;
+  } catch (e) {
+    if (state.chartToken !== token) return;
+    state.pts = [];
+    if (tip) tip.textContent = "Не удалось загрузить график";
+    drawChart(); return;
+  }
+  drawChart(); updateTip();
+}
+
+
+function getAmount(){ try { const a = Number(localStorage.getItem("is_amt")); if (a > 0) return a; } catch (e) {} return 100000; }
+function renderAnalysis(d, info){
+  const box = $("analysis"); if (!box) return;
+  const today = todayISO();
+  try {
+    const lights = buildLights(d, state.data.bonds || [], today, info.couponType);
+    box.innerHTML = analysisHtml(buildVerdict(lights, d), lights, importantDates(d, today));
+  } catch (e) { box.innerHTML = '<div class="msg">Не удалось построить оценку эмитента.</div>'; }
+  const cb = $("calcbox"); if (!cb) return;
+  if (unitSign(d.faceUnit) !== "₽"){ cb.innerHTML = '<div class="calc"><h3>Сколько я получу</h3><div class="sub">Калькулятор пока работает только для рублёвых облигаций.</div></div>'; return; }
+  const coupons = info.raw.coupons;
+  const draw = function(){
+    const amount = Number(($("amt") && $("amt").value) || getAmount());
+    try { localStorage.setItem("is_amt", String(amount)); } catch (e) {}
+    $("calcOut").innerHTML = calcOutHtml(d, calcInvest(d, coupons, amount, todayISO()));
+  };
+  const amount = getAmount();
+  cb.innerHTML = calcHtml(d, amount, calcInvest(d, coupons, amount, today));
+  $("amt").addEventListener("input", draw);
+  $("amtChips").addEventListener("click", function(e){
+    const b = e.target.closest("button"); if (!b) return;
+    $("amt").value = b.dataset.amt; haptic(); draw();
+  });
+}
+
+async function openDetail(type, secid){
+  const list = state.data[type] || [];
+  const d = list.find(function(x){ return x.secid === secid; });
+  if (!d) return;
+  haptic();
+  state.detail = d; state.pts = []; state.hover = -1;
+  const box = $("detail");
+  box.innerHTML = detailHtml(d);
+  box.hidden = false; box.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  if (tg && tg.BackButton){ tg.BackButton.show(); }
+  $("back").addEventListener("click", closeDetail);
+  $("star").addEventListener("click", function(){ toggleFav(d); haptic(); $("star").textContent = isFav(d) ? "★" : "☆"; if (state.tab === "fav") renderList(); });
+  $("periods").addEventListener("click", function(e){
+    const b = e.target.closest("button"); if (!b) return;
+    state.days = Number(b.dataset.days);
+    document.querySelectorAll("#periods button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    loadChart();
+  });
+  const cv = $("cv");
+  const move = function(e){
+    if (state.pts.length < 2) return;
+    const r = cv.getBoundingClientRect();
+    const i = Math.round((e.clientX - r.left - 4) / (r.width - 8) * (state.pts.length - 1));
+    state.hover = Math.max(0, Math.min(state.pts.length - 1, i)); drawChart(); updateTip();
+  };
+  cv.addEventListener("pointerdown", move);
+  cv.addEventListener("pointermove", move);
+  cv.addEventListener("pointerleave", function(){ state.hover = -1; drawChart(); updateTip(); });
+  loadChart();
+  if (type === "bonds"){
+    const info = await loadBondDetails(d);
+    if (state.detail !== d) return;
+    const set = function(id, t){ const el = $(id); if (el) el.textContent = t; };
+    set("x-ct", info.couponType); set("x-of", info.offer); set("x-am", info.amort); set("x-qa", info.qualified);
+    renderAnalysis(d, info);
+  }
+}
+
+function closeDetail(){
+  const box = $("detail"); box.hidden = true; box.innerHTML = "";
+  document.body.style.overflow = "";
+  state.detail = null; state.chartToken = null;
+  if (tg && tg.BackButton) tg.BackButton.hide();
+}
+
+function init(){
+  setupTg();
+  if (DEMO) $("demoBar").hidden = false;
+  $("tabs").addEventListener("click", function(e){ const b = e.target.closest("button"); if (b){ haptic(); setTab(b.dataset.tab); } });
+  let timer = null;
+  $("q").addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(renderList, 150); });
+  $("chips").addEventListener("click", function(e){ const b = e.target.closest("button"); if (b){ $("q").value = b.dataset.q; renderList(); } });
+  $("list").addEventListener("click", function(e){ const it = e.target.closest(".item"); if (it) openDetail(it.dataset.type, it.dataset.secid); });
+  window.addEventListener("resize", function(){ if (state.detail) drawChart(); });
+  renderChips();
+  renderList();
+}
+init();
+// </ui>
+</script>
+</body>
+</html>
