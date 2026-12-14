@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="ru">
-<head>
+<style>
+:root{--blue:#1E4AA8;--blue2:#2B5CC9}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.top{background:var(--blue);border-bottom:0;border-radius:0 0 24px 24px;padding:16px 16px 14px;box-shadow:0 6px 18px rgba(30,74,168,.25)}
+.brand{margin-bottom:12px}
+.brand h1{color:#fff;font-size:22px}
+.brand span{display:none}
+.search input{background:#fff;color:#0F172A;height:48px;border-radius:16px}
+.top .chip{background:rgba(255,255,255,.18);color:#fff}
+.seg{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:0;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.seg button{border-radius:14px;padding:10px 4px;font-size:13px}
+.seg button.on{background:#E5EDFB;color:var(--blue);box-shadow:none}
+.item,.msg,.tile,.box,.chart,.fin,.calc,.verdict,.lights{border-radius:18px}
+.item{border:1px solid var(--line)}
+.msg button,.periods button.on{background:var(--blue2);color:#fff}
+.errbar{bottom:84px}
+</style><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>InvestScout</title>
