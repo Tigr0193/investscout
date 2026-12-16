@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>InvestScout</title>
+<meta name="claude:search" content="Мини-приложение InvestScout для Telegram: поиск акций и облигаций Мосбиржи, карточки эмитентов с отчётностью и светофором риска, избранное. Синяя тема с нижней панелью вкладок. Версия 2, справочная информация.">
 <style>
 :root{
   --fb-bg:#ffffff; --fb-text:#111827; --fb-hint:#6b7280; --fb-card:#f3f4f6; --fb-accent:#2481cc; --fb-line:#e5e7eb;
@@ -182,10 +183,33 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .hcard b{display:block;font-size:14px;font-weight:600}
 .hcard small{display:block;font-size:12px;color:var(--hint)}
 .hcard:active,.cta:active{opacity:.8}
+.hcard > span:last-child{min-width:0;overflow-wrap:anywhere}
+.hgrid.one{grid-template-columns:1fr}
+.seg{gap:2px;padding-left:4px;padding-right:4px}
+.seg button{font-size:11px;padding:8px 0}
 #detail{overflow-x:hidden}
 .box,.fin{min-width:0}
 .row span{flex:1 1 0;min-width:0}
 .row b{flex:0 1 auto;max-width:55%}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.cal h3{margin:0 0 2px;font-size:16px}
+.cal .sub{color:var(--hint);font-size:12px;margin-bottom:8px}
+.ev{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.evs .ev:last-child{border-bottom:0}
+.ev .d{flex:none;width:92px;font-size:13px}
+.ev .d b{display:block;font-weight:600}
+.ev .d small{color:var(--hint);font-size:11px}
+.ev .t{min-width:0;flex:1;font-size:13px;overflow-wrap:anywhere}
+.ev .t small{display:block;color:var(--hint);font-size:12px;margin-top:1px}
+.more{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);color:var(--accent);font-weight:600;font-size:13px}
+.lsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+.lsum div{background:var(--bg);border-radius:12px;padding:10px}
+.lsum small{display:block;color:var(--hint);font-size:12px}
+.lsum b{font-size:16px}
+.lrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lrow:last-of-type{border-bottom:0}
+.lrow span{min-width:0;overflow-wrap:anywhere}
+.lrow b{flex:none;font-weight:500;text-align:right}
 </style>
 </head>
 <body>
@@ -765,6 +789,126 @@ async function loadCandles(type, secid, days){
   return rowsOf(data.candles).filter(function(c){ return c.close != null; })
     .map(function(c){ return {d: String(c.begin).slice(0, 10), v: Number(c.close)}; });
 }
+
+/* ---------- календарь выплат и ликвидность (данные Мосбиржи) ---------- */
+function money(x, sign){
+  sign = sign || "₽";
+  if (x == null || isNaN(x)) return "нет данных";
+  if (x >= 1e9) return nf(x / 1e9, 2) + " млрд " + sign;
+  if (x >= 1e6) return nf(x / 1e6, 1) + " млн " + sign;
+  if (x >= 1e3) return nf(x / 1e3, 0) + " тыс. " + sign;
+  return nf(x, 0) + " " + sign;
+}
+async function loadLiquidity(){
+  if (state.liq) return state.liq;
+  if (state.liqLoading) return state.liqLoading;
+  state.liqLoading = (async function(){
+    const boards = ["TQOB", "TQCB", "TQIR"];
+    const res = await Promise.allSettled(boards.map(function(b){
+      return getJSON(ISS + "/engines/stock/markets/bonds/boards/" + b + "/securities.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,BID,OFFER,VALTODAY,NUMTRADES");
+    }));
+    const map = {};
+    let ok = 0;
+    res.forEach(function(r){
+      if (r.status !== "fulfilled") return;
+      ok++;
+      rowsOf(r.value.marketdata).forEach(function(m){
+        const old = map[m.SECID];
+        if (!old || (m.VALTODAY || 0) > (old.VALTODAY || 0)) map[m.SECID] = m;
+      });
+    });
+    if (!ok) throw new Error("не удалось загрузить данные о торгах");
+    state.liq = map;
+    state.liqLoading = null;
+    return map;
+  })();
+  state.liqLoading.catch(function(){ state.liqLoading = null; });
+  return state.liqLoading;
+}
+function liqOf(d){
+  const m = (state.liq || {})[d.secid];
+  if (!m) return null;
+  const bid = m.BID, ask = m.OFFER;
+  const spread = (bid != null && ask != null && bid > 0 && ask >= bid) ? ask - bid : null;
+  return {
+    turn: m.VALTODAY == null ? null : Number(m.VALTODAY),
+    trades: m.NUMTRADES == null ? null : Number(m.NUMTRADES),
+    spread: spread,
+    spreadMoney: (spread != null && d.face != null) ? spread * d.face / 100 : null
+  };
+}
+function spreadWord(sp){ return sp == null ? "нет данных" : (sp <= 0.3 ? "узкая" : (sp <= 1 ? "средняя" : "широкая")); }
+function spreadText(l, sign){
+  if (!l || l.spread == null) return "нет данных (сейчас нет заявок на покупку и продажу)";
+  return nf(l.spread, 2) + " п.п. · " + spreadWord(l.spread) + (l.spreadMoney != null ? " (≈ " + nf(l.spreadMoney, 2) + " " + sign + " с облигации)" : "");
+}
+function turnText(l, sign){
+  if (!l || l.turn == null) return "нет данных";
+  if (!(l.turn > 0)) return "сегодня сделок нет";
+  return money(l.turn, sign) + (l.trades ? " (сделок: " + l.trades + ")" : "");
+}
+function eventsFor(list, today){
+  const ev = [];
+  list.forEach(function(d){
+    const sign = unitSign(d.faceUnit);
+    if (d.nextCoupon && d.nextCoupon >= today) ev.push({date: d.nextCoupon, kind: "coupon", d: d,
+      text: d.couponValue != null ? "выплата " + nf(d.couponValue) + " " + sign + " на облигацию" : "размер выплаты ещё не определён"});
+    if (d.offer && d.offer >= today) ev.push({date: d.offer, kind: "offer", d: d, text: "подробности в карточке выпуска"});
+    if (d.matdate && d.matdate >= today) ev.push({date: d.matdate, kind: "mat", d: d,
+      text: "возврат номинала" + (d.face != null ? " " + nf(d.face) + " " + sign : "")});
+  });
+  ev.sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  return ev;
+}
+function calendarHtml(found, today){
+  const ev = eventsFor(found, today);
+  if (!ev.length) return "";
+  const labels = {coupon: "📅 Купон", offer: "🔔 Оферта", mat: "🏁 Погашение"};
+  const lim = state.calAll ? 200 : 6;
+  const rows = ev.slice(0, lim).map(function(e){
+    const n = daysBetween(today, e.date);
+    return '<div class="ev"><div class="d"><b>' + fdate(e.date) + "</b><small>" + (n === 0 ? "сегодня" : "через " + n + " дн.") + "</small></div>"
+      + '<div class="t"><b>' + labels[e.kind] + "</b> · " + esc(e.d.name) + "<small>" + esc(e.text) + "</small></div></div>";
+  }).join("");
+  let more = "";
+  if (!state.calAll && ev.length > lim) more = '<button class="more" data-more="cal">Показать все события (' + ev.length + ")</button>";
+  else if (state.calAll && ev.length > 6) more = '<button class="more" data-more="cal-less">Свернуть</button>';
+  return '<div class="cal"><h3>Календарь выплат и событий</h3><div class="sub">По каждому выпуску показана ближайшая дата купона, оферты и погашения. Выпусков: ' + found.length + "</div>"
+    + '<div class="evs">' + rows + "</div>" + more
+    + '<div class="fsrc">Источник: Мосбиржа. Даты и суммы могут меняться, сверяйте с документами выпуска.</div></div>';
+}
+function liquidityHtml(found){
+  const head = "<h3>Ликвидность</h3>";
+  if (state.liqErr) return '<div class="cal">' + head + '<div class="sub">Не удалось загрузить данные о торгах. Откройте вкладку ещё раз.</div></div>';
+  if (!state.liq) return '<div class="cal">' + head + '<div class="sub">Загружаю данные о торгах…</div></div>';
+  const items = found.map(function(d){ return {d: d, l: liqOf(d)}; });
+  const traded = items.filter(function(x){ return x.l && x.l.turn > 0; });
+  let total = 0;
+  traded.forEach(function(x){ if (unitSign(x.d.faceUnit) === "₽") total += x.l.turn; });
+  const top = traded.slice().sort(function(a, b){ return b.l.turn - a.l.turn; }).slice(0, 5);
+  let h = '<div class="cal">' + head + '<div class="sub">Насколько легко купить и продать выпуски этого эмитента</div>'
+    + '<div class="lsum"><div><small>Оборот за день</small><b>' + (traded.length ? money(total) : "нет сделок") + "</b></div>"
+    + "<div><small>Торговались сегодня</small><b>" + traded.length + " из " + items.length + "</b></div></div>";
+  if (top.length){
+    h += '<div class="sub" style="margin:8px 0 0">Самые торгуемые выпуски: оборот · разница цен покупки и продажи</div>'
+      + top.map(function(x){
+        const sign = unitSign(x.d.faceUnit);
+        return '<div class="lrow"><span>' + esc(x.d.name) + "</span><b>" + money(x.l.turn, sign) + " · " + (x.l.spread == null ? "нет заявок" : nf(x.l.spread, 2) + " п.п.") + "</b></div>";
+      }).join("");
+  } else {
+    h += '<div class="sub">Сегодня сделок по этим выпускам не было, либо торги ещё не начались.</div>';
+  }
+  h += '<div class="fsrc">Оборот: сумма сделок за торговый день. Разница цен покупки и продажи (спред) показывает, сколько теряется, если купить и сразу продать: чем она меньше, тем ликвиднее выпуск. Ориентир условный: до 0,3 п.п. узкая, больше 1 п.п. широкая. п.п. значит процентных пункта от номинала. Источник: Мосбиржа.</div></div>';
+  return h;
+}
+function fillLiq(d, failed){
+  const a = $("x-tv"), b = $("x-sp");
+  if (!a || !b) return;
+  if (failed){ a.textContent = "нет данных"; b.textContent = "нет данных"; return; }
+  const l = liqOf(d), sign = unitSign(d.faceUnit);
+  a.textContent = turnText(l, sign);
+  b.textContent = spreadText(l, sign);
+}
 // </logic>
 
 // <demo>
@@ -861,7 +1005,7 @@ function demoData(url){
 
 // <ui>
 const $ = function(id){ return document.getElementById(id); };
-const state = {tab: "home", data: {shares: null, bonds: null}, loading: {}, err: {}, detail: null, days: 90, pts: [], hover: -1};
+const state = {tab: "home", data: {shares: null, bonds: null}, loading: {}, err: {}, detail: null, days: 90, pts: [], hover: -1, liq: null, liqLoading: null, liqErr: false, calAll: false};
 const CHIPS = {
   shares: ["Сбербанк", "Газпром", "Лукойл", "Яндекс", "Роснефть", "МТС"],
   bonds: ["ОФЗ", "РЖД", "МТС", "ПГК", "Сбербанк", "Почта"],
@@ -918,7 +1062,7 @@ function homeHtml(){
   const cards = FIN.map(function(f){ return '<button class="hcard" data-iss="' + esc(f.issuer) + '"><span class="ic">' + hsvg(bld) + "</span><span><b>" + esc(f.issuer) + "</b><small>" + esc(f.period) + "</small></span></button>"; }).join("");
   return '<h2 class="hello">Здравствуйте</h2><div class="hsub">Акции и облигации в одном месте</div>'
     + '<button class="cta" data-go="issuers"><span class="ci">' + hsvg(bld, 26) + '</span><span><b>Эмитенты</b><small>Отчётность, долг, рейтинг и все выпуски</small></span></button>'
-    + '<h3 class="hh">Эмитенты с отчётностью</h3><div class="hgrid">' + cards + "</div>";
+    + '<h3 class="hh">Эмитенты с отчётностью</h3><div class="hgrid one">' + cards + "</div>";
 }
 
 async function renderList(){
@@ -964,7 +1108,15 @@ async function renderList(){
   if (tab !== "shares") found.sort(function(a, b){ return (a.matdate || "9999") < (b.matdate || "9999") ? -1 : 1; });
   else found.sort(function(a, b){ return (a.name || "") < (b.name || "") ? -1 : 1; });
   const shown = found.slice(0, 80);
-  box.innerHTML = issuerHtml + '<div class="hint">Найдено: ' + found.length + (found.length > shown.length ? ", показаны первые " + shown.length : "") + "</div>" + shown.map(itemHtml).join("");
+  let extraHtml = "";
+  if (tab === "issuers"){
+    extraHtml = calendarHtml(found, todayISO()) + liquidityHtml(found);
+    if (!state.liq && !state.liqErr){
+      const refresh = function(){ if (state.tab === "issuers" && $("q").value.trim() === q) renderList(); };
+      loadLiquidity().then(refresh).catch(function(){ state.liqErr = true; refresh(); });
+    }
+  }
+  box.innerHTML = issuerHtml + extraHtml + '<div class="hint">Найдено: ' + found.length + (found.length > shown.length ? ", показаны первые " + shown.length : "") + "</div>" + shown.map(itemHtml).join("");
 }
 
 function showError(box, type){
@@ -974,6 +1126,7 @@ function showError(box, type){
 
 function setTab(tab){
   state.tab = tab;
+  state.liqErr = false;
   document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === tab); });
   $("q").value = "";
   renderChips();
@@ -1015,6 +1168,8 @@ function detailHtml(d){
       + row("Следующий купон", fdate(d.nextCoupon))
       + row("Погашение", fdate(d.matdate))
       + row("Оферта", '<span id="x-of">загрузка…</span>')
+      + row("Оборот за день", '<span id="x-tv">загрузка…</span>')
+      + row("Разница цен покупки и продажи", '<span id="x-sp">загрузка…</span>')
       + row("Амортизация", '<span id="x-am">загрузка…</span>')
       + row("Рейтинг", rating ? esc(rating) : "нет в базе приложения. Проверьте на сайтах АКРА, «Эксперта РА» или НКР")
       + row("Кому доступна", '<span id="x-qa">загрузка…</span>')
@@ -1165,6 +1320,8 @@ async function openDetail(type, secid){
   cv.addEventListener("pointerleave", function(){ state.hover = -1; drawChart(); updateTip(); });
   loadChart();
   if (type === "bonds"){
+    loadLiquidity().then(function(){ if (state.detail === d) fillLiq(d, false); })
+      .catch(function(){ if (state.detail === d) fillLiq(d, true); });
     const info = await loadBondDetails(d);
     if (state.detail !== d) return;
     const set = function(id, t){ const el = $(id); if (el) el.textContent = t; };
@@ -1190,6 +1347,8 @@ function init(){
   $("list").addEventListener("click", function(e){
     const gi = e.target.closest("[data-iss]");
     if (gi){ haptic(); setTab("issuers"); $("q").value = gi.dataset.iss; renderList(); return; }
+    const mo = e.target.closest("[data-more]");
+    if (mo){ haptic(); state.calAll = mo.dataset.more === "cal"; renderList(); return; }
     const g = e.target.closest("[data-go]");
     if (g){ haptic(); setTab(g.dataset.go); if (g.classList.contains("cta")){ try { $("q").focus(); } catch (x) {} } return; }
     const it = e.target.closest(".item"); if (it) openDetail(it.dataset.type, it.dataset.secid);
