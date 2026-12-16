@@ -182,6 +182,10 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .hcard b{display:block;font-size:14px;font-weight:600}
 .hcard small{display:block;font-size:12px;color:var(--hint)}
 .hcard:active,.cta:active{opacity:.8}
+#detail{overflow-x:hidden}
+.box,.fin{min-width:0}
+.row span{flex:1 1 0;min-width:0}
+.row b{flex:0 1 auto;max-width:55%}
 </style>
 </head>
 <body>
@@ -192,6 +196,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
     <button data-tab="home" class="on"><i>🏠</i>Главная</button>
     <button data-tab="shares"><i>📈</i>Акции</button>
     <button data-tab="bonds"><i>🧾</i>Облигации</button>
+    <button data-tab="issuers"><i>🏢</i>Эмитенты</button>
     <button data-tab="fav"><i>⭐</i>Избранное</button>
   </div>
   <div class="search"><input id="q" type="search" placeholder="Название, тикер или ISIN" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -860,6 +865,7 @@ const state = {tab: "home", data: {shares: null, bonds: null}, loading: {}, err:
 const CHIPS = {
   shares: ["Сбербанк", "Газпром", "Лукойл", "Яндекс", "Роснефть", "МТС"],
   bonds: ["ОФЗ", "РЖД", "МТС", "ПГК", "Сбербанк", "Почта"],
+  issuers: ["РЖД", "Самолёт", "ПГК", "Почта России", "Полюс"],
   fav: []
 };
 
@@ -908,19 +914,11 @@ function hcard(go, icon, title, sub){
   return go ? '<button class="hcard" data-go="' + go + '">' + inner + "</button>" : '<div class="hcard off">' + inner + "</div>";
 }
 function homeHtml(){
-  const P = {
-    up: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-    bond: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-    bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>',
-    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>'
-  };
+  const bld = '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 21v-4h6v4"/>';
+  const cards = FIN.map(function(f){ return '<button class="hcard" data-iss="' + esc(f.issuer) + '"><span class="ic">' + hsvg(bld) + "</span><span><b>" + esc(f.issuer) + "</b><small>" + esc(f.period) + "</small></span></button>"; }).join("");
   return '<h2 class="hello">Здравствуйте</h2><div class="hsub">Акции и облигации в одном месте</div>'
-    + '<button class="cta" data-go="bonds"><span class="ci">' + hsvg(P.shield, 26) + '</span><span><b>Оценить облигацию</b><small>Светофор эмитента и расчёт дохода</small></span></button>'
-    + '<h3 class="hh">Рынок</h3><div class="hgrid">' + hcard("shares", P.up, "Акции", "Цены и графики") + hcard("bonds", P.bond, "Облигации", "Доходность, купоны")
-    + hcard("fav", P.star, "Избранное", "Мои бумаги") + hcard("", P.bag, "Портфель", "Скоро") + "</div>"
-    + '<h3 class="hh">Инструменты</h3><div class="hgrid">' + hcard("bonds", P.shield, "Светофор", "Риск эмитента") + hcard("bonds", P.calc, "Калькулятор", "Купоны и налог") + "</div>";
+    + '<button class="cta" data-go="issuers"><span class="ci">' + hsvg(bld, 26) + '</span><span><b>Эмитенты</b><small>Отчётность, долг, рейтинг и все выпуски</small></span></button>'
+    + '<h3 class="hh">Эмитенты с отчётностью</h3><div class="hgrid">' + cards + "</div>";
 }
 
 async function renderList(){
@@ -941,27 +939,29 @@ async function renderList(){
     return;
   }
   $("q").style.display = "";
-  $("q").placeholder = tab === "shares" ? "Название компании, тикер или ISIN" : "Эмитент, название выпуска или ISIN";
-  if (!state.data[tab]){
+  $("q").placeholder = tab === "shares" ? "Название компании, тикер или ISIN" : (tab === "issuers" ? "Название эмитента, например РЖД" : "Название выпуска или ISIN");
+  const dataTab = tab === "issuers" ? "bonds" : tab;
+  if (!state.data[dataTab]){
     box.innerHTML = '<div class="msg">Загружаю данные биржи…</div>';
-    try { await ensure(tab); } catch (e) { return showError(box, tab); }
+    try { await ensure(dataTab); } catch (e) { return showError(box, dataTab); }
     if (state.tab !== tab) return;
   }
-  const list = state.data[tab];
+  const list = state.data[dataTab];
   if (!q){
     if (tab === "shares"){
       const top = list.slice().sort(function(a, b){ return (b.cap || 0) - (a.cap || 0); }).slice(0, 25);
       box.innerHTML = '<div class="hint">Крупнейшие компании по капитализации</div>' + top.map(itemHtml).join("");
+    } else if (tab === "issuers"){
+      box.innerHTML = '<div class="msg">Введите название компании: покажу её отчётность, долговую нагрузку и все выпуски облигаций. Выбрать можно из подсказок выше.</div>';
     } else {
-      box.innerHTML = '<div class="msg">Введите эмитента (например, РЖД), название выпуска (ОФЗ 26247) или ISIN. Всего облигаций на бирже: ' + list.length + ".</div>";
+      box.innerHTML = '<div class="msg">Введите название выпуска (например, ОФЗ 26247) или ISIN. Всего облигаций на бирже: ' + list.length + ".</div>";
     }
     return;
   }
   const found = searchList(list, q);
-  const issuer = finForQuery(q);
-  const issuerHtml = issuer ? '<div class="issuer">' + finBlockHtml(issuer, "Эмитент") + "</div>" : "";
+  const issuerHtml = tab === "issuers" ? '<div class="issuer">' + finSection(q) + "</div>" : "";
   if (!found.length){ box.innerHTML = issuerHtml + '<div class="msg">Ничего не нашёл. Попробуйте другое название, тикер или ISIN.</div>'; return; }
-  if (tab === "bonds") found.sort(function(a, b){ return (a.matdate || "9999") < (b.matdate || "9999") ? -1 : 1; });
+  if (tab !== "shares") found.sort(function(a, b){ return (a.matdate || "9999") < (b.matdate || "9999") ? -1 : 1; });
   else found.sort(function(a, b){ return (a.name || "") < (b.name || "") ? -1 : 1; });
   const shown = found.slice(0, 80);
   box.innerHTML = issuerHtml + '<div class="hint">Найдено: ' + found.length + (found.length > shown.length ? ", показаны первые " + shown.length : "") + "</div>" + shown.map(itemHtml).join("");
@@ -1001,7 +1001,7 @@ function detailHtml(d){
       + '<div class="tile"><small>Номинал</small><b>' + (d.face == null ? "нет данных" : nf(d.face) + " " + esc(sign)) + "</b></div>"
       + '<div class="tile"><small>К оплате</small><b>' + (rub == null || d.accrued == null ? "нет данных" : "≈ " + nf(rub + d.accrued) + " " + esc(sign)) + "</b><i>цена + НКД " + (d.accrued == null ? "" : nf(d.accrued) + " " + esc(sign)) + "</i></div></div>";
   }
-  if (d.type === "bonds") h += '<div id="analysis"><div class="msg">Анализирую эмитента…</div></div><div id="calcbox"></div>';
+  if (d.type === "bonds") h += '<div id="analysis"><div class="msg">Анализирую эмитента…</div></div>';
   h += '<div class="chart"><div class="periods" id="periods">'
     + [[30, "1М"], [90, "3М"], [180, "6М"], [365, "1Г"]].map(function(p){ return '<button data-days="' + p[0] + '"' + (p[0] === state.days ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("")
     + '</div><canvas id="cv"></canvas><div class="tip" id="tip"> </div></div>';
@@ -1188,6 +1188,8 @@ function init(){
   $("q").addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(renderList, 150); });
   $("chips").addEventListener("click", function(e){ const b = e.target.closest("button"); if (b){ $("q").value = b.dataset.q; renderList(); } });
   $("list").addEventListener("click", function(e){
+    const gi = e.target.closest("[data-iss]");
+    if (gi){ haptic(); setTab("issuers"); $("q").value = gi.dataset.iss; renderList(); return; }
     const g = e.target.closest("[data-go]");
     if (g){ haptic(); setTab(g.dataset.go); if (g.classList.contains("cta")){ try { $("q").focus(); } catch (x) {} } return; }
     const it = e.target.closest(".item"); if (it) openDetail(it.dataset.type, it.dataset.secid);
